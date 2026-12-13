@@ -10,6 +10,7 @@ on:
 
 permissions:
   contents: write
+  models: read
 
 concurrency:
   group: process-book-${{ inputs.book_id }}
@@ -35,9 +36,8 @@ jobs:
       - name: Process PDF
         env:
           BOOK_ID: ${{ inputs.book_id }}
-          AI_BASE_URL: ${{ secrets.AI_BASE_URL }}
-          AI_API_KEY: ${{ secrets.AI_API_KEY }}
-          AI_MODEL: ${{ secrets.AI_MODEL }}
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_MODELS_MODEL: openai/gpt-4o-mini
         run: python worker/process_book.py
       - name: Commit processed files
         if: success()

@@ -1,6 +1,6 @@
 # كتاب إلى نص | BookToText
 
-تطبيق Next.js لتحويل PDF إلى نص وفصول. التخزين والملفات الناتجة موجودة داخل مستودع GitHub:
+تطبيق Next.js لتحويل PDF إلى نص وفصول. استخراج الفهرس يستخدم GitHub Models بدون مفتاح AI منفصل، والتخزين والملفات الناتجة موجودة داخل مستودع GitHub:
 
 ```text
 library/
@@ -34,23 +34,20 @@ API_ACCESS_TOKEN=<رمز عشوائي طويل>
 GITHUB_ACTIONS_TOKEN=<GitHub token>
 GITHUB_REPOSITORY=abdallh10055/BookToText
 GITHUB_ACTIONS_REF=main
-AI_BASE_URL=<عنوان مزوّد متوافق مع OpenAI>
-AI_API_KEY=<مفتاح AI>
-AI_MODEL=<اسم الموديل>
 ```
 
-3. أضف داخل GitHub Actions Secrets فقط قيم AI عند الحاجة:
+لا تحتاج مفتاح AI إضافيًا. Workflow يرسل طلبات GitHub Models باستخدام `GITHUB_TOKEN` الآلي الذي يوفّره GitHub Actions.
 
-```text
-AI_BASE_URL
-AI_API_KEY
-AI_MODEL
+3. اربط المستودع بـ Vercel وانشره.
+4. افتح الموقع وأدخل قيمة `API_ACCESS_TOKEN`.
+
+عند تفعيل اتصال الشبكة، يمكنك إنجاز إعداد Vercel ونشره تلقائيًا من مجلد المشروع:
+
+```bash
+bash scripts/setup-vercel.sh
 ```
 
-`GITHUB_TOKEN` في workflow يقدم صلاحية commit وpush للـ runner؛ لا تضعه في `.env`.
-
-4. اربط المستودع بـ Vercel وانشره.
-5. افتح الموقع وأدخل قيمة `API_ACCESS_TOKEN`.
+السكربت يسجل الدخول إلى Vercel عند الحاجة، ويولّد رمز API، ويضبط متغيرات Vercel الثلاثة المطلوبة للنشر، وينشر النسخة الإنتاجية. لن يضمّن المفاتيح في GitHub.
 
 ## API
 

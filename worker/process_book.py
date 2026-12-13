@@ -61,9 +61,8 @@ def run_ocr(source, destination):
 
 
 def ask_ai_for_sections(pages):
-    base_url = os.environ["AI_BASE_URL"].rstrip("/")
-    api_key = os.environ["AI_API_KEY"]
-    model = os.environ["AI_MODEL"]
+    api_key = os.environ["GITHUB_TOKEN"]
+    model = os.environ.get("GITHUB_MODELS_MODEL", "openai/gpt-4o-mini")
     sections = []
 
     for batch_start in range(0, len(pages), AI_BATCH_SIZE):
@@ -77,7 +76,7 @@ def ask_ai_for_sections(pages):
             continue
 
         response = requests.post(
-            f"{base_url}/chat/completions",
+            "https://models.github.ai/inference/chat/completions",
             headers={"Authorization": f"Bearer {api_key}"},
             json={
                 "model": model,
