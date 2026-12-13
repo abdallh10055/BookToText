@@ -13,7 +13,7 @@ export async function POST(request: NextRequest, { params }: RouteContext) {
   if (manifest.status === "queued" || manifest.status === "processing") {
     return invalid("This book is already being processed.", 409);
   }
-  if (!(await objectExists(`books/${id}/source.pdf`))) {
+  if (!(await objectExists(`library/${id}/source.pdf`))) {
     return invalid("The uploaded PDF was not found.", 409);
   }
 

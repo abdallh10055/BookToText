@@ -102,25 +102,18 @@ export default function Home() {
     setBusy(true);
     setMessage("");
     try {
-      const { id, uploadUrl } = await request<{ id: string; uploadUrl: string }>(
+      const { id } = await request<{ id: string }>(
         token,
         "/api/books/upload-url",
         {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            filename: file.name,
-            size: file.size,
-            contentType: file.type || "application/pdf",
-          }),
+          body: (() => {
+            const form = new FormData();
+            form.append("file", file, file.name);
+            return form;
+          })(),
         },
       );
-      const uploaded = await fetch(uploadUrl, {
-        method: "PUT",
-        headers: { "Content-Type": "application/pdf" },
-        body: file,
-      });
-      if (!uploaded.ok) throw new Error("فشل رفع الملف إلى مساحة التخزين.");
       await request(token, `/api/books/${id}/process`, { method: "POST" });
       await refreshBooks();
       setMessage("تم رفع الكتاب وإضافته إلى قائمة المعالجة.");
@@ -265,7 +258,7 @@ export default function Home() {
               <div>
                 <h3>{busy ? "جارٍ تجهيز الكتاب..." : "أضف كتابًا جديدًا"}</h3>
                 <p>اسحب ملف PDF إلى هنا، أو اختره من جهازك</p>
-                <span>حتى 200 MB · التخزين خاص</span>
+                <span>حتى 25 MB · التخزين داخل GitHub العام</span>
               </div>
               <button
                 className="button button-primary"

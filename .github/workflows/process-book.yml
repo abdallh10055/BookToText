@@ -9,7 +9,7 @@ on:
         type: string
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: process-book-${{ inputs.book_id }}
@@ -35,23 +35,29 @@ jobs:
       - name: Process PDF
         env:
           BOOK_ID: ${{ inputs.book_id }}
-          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
-          R2_BUCKET: ${{ secrets.R2_BUCKET }}
-          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
-          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           AI_BASE_URL: ${{ secrets.AI_BASE_URL }}
           AI_API_KEY: ${{ secrets.AI_API_KEY }}
           AI_MODEL: ${{ secrets.AI_MODEL }}
         run: python worker/process_book.py
+      - name: Commit processed files
+        if: success()
+        env:
+          BOOK_ID: ${{ inputs.book_id }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "library/${BOOK_ID}"
+          git diff --cached --quiet || git commit -m "Process book ${BOOK_ID}"
+          git pull --rebase origin main
+          git push origin main
       - name: Report job failure
         if: failure()
         env:
           BOOK_ID: ${{ inputs.book_id }}
-          APP_URL: ${{ secrets.APP_URL }}
-          API_ACCESS_TOKEN: ${{ secrets.API_ACCESS_TOKEN }}
         run: |
-          curl --fail-with-body --silent --show-error \
-            -X POST "${APP_URL%/}/api/internal/job-failure" \
-            -H "Authorization: Bearer ${API_ACCESS_TOKEN}" \
-            -H "Content-Type: application/json" \
-            -d "{\"bookId\":\"${BOOK_ID}\",\"error\":\"GitHub Actions could not complete book processing. Check the workflow run logs.\"}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "library/${BOOK_ID}"
+          git diff --cached --quiet || git commit -m "Report failed book ${BOOK_ID}"
+          git pull --rebase origin main
+          git push origin main

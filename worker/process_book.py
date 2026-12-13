@@ -6,43 +6,28 @@ import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 
-import boto3
 import fitz
 import requests
-from botocore.config import Config
-
-
 BOOK_ID = os.environ["BOOK_ID"]
-BUCKET = os.environ["R2_BUCKET"]
 MAX_TEXT_PER_PAGE = 1200
 AI_BATCH_SIZE = 25
-
-storage = boto3.client(
-    "s3",
-    endpoint_url=os.environ["R2_ENDPOINT"],
-    aws_access_key_id=os.environ["R2_ACCESS_KEY_ID"],
-    aws_secret_access_key=os.environ["R2_SECRET_ACCESS_KEY"],
-    region_name="auto",
-    config=Config(signature_version="s3v4"),
-)
+BOOK_DIR = Path.cwd() / "library" / BOOK_ID
 
 
 def key(suffix):
-    return f"books/{BOOK_ID}/{suffix}"
+    return f"library/{BOOK_ID}/{suffix}"
 
 
 def get_json(path):
-    response = storage.get_object(Bucket=BUCKET, Key=key(path))
-    return json.loads(response["Body"].read().decode("utf-8"))
+    with open(BOOK_DIR / path, "r", encoding="utf-8") as file:
+        return json.load(file)
 
 
 def put_json(path, value):
-    storage.put_object(
-        Bucket=BUCKET,
-        Key=key(path),
-        Body=json.dumps(value, ensure_ascii=False).encode("utf-8"),
-        ContentType="application/json; charset=utf-8",
-    )
+    output = BOOK_DIR / path
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with open(output, "w", encoding="utf-8") as file:
+        json.dump(value, file, ensure_ascii=False, indent=2)
 
 
 def update_manifest(**updates):
@@ -266,24 +251,20 @@ def build_chapters(sections, page_count):
 
 
 def put_file(path, body, content_type):
-    storage.put_object(
-        Bucket=BUCKET,
-        Key=path,
-        Body=body,
-        ContentType=content_type,
-    )
+    del content_type
+    output = Path.cwd() / path
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with open(output, "wb") as file:
+        file.write(body)
 
 
 def process():
     manifest = get_json("manifest.json")
     update_manifest(status="processing", error=None)
-    source_key = key("source.pdf")
 
     with tempfile.TemporaryDirectory(prefix="book-to-text-") as temp_dir:
         temp = Path(temp_dir)
-        source = temp / "source.pdf"
-        with open(source, "wb") as file:
-            storage.download_fileobj(BUCKET, source_key, file)
+        source = BOOK_DIR / "source.pdf"
 
         document = fitz.open(source)
         if document.page_count == 0:

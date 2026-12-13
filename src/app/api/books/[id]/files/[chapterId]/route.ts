@@ -2,10 +2,10 @@ import { NextRequest, NextResponse } from "next/server";
 import { invalid, isAuthorized, unauthorized } from "@/lib/auth";
 import {
   deleteObject,
+  downloadUrl,
   isValidBookId,
   readManifest,
   saveManifest,
-  signDownload,
 } from "@/lib/storage";
 
 type RouteContext = {
@@ -31,7 +31,7 @@ export async function GET(request: NextRequest, { params }: RouteContext) {
         : manifest.bookmarkedAvailable === true;
     key =
       kind === "pdf" && available
-        ? `books/${id}/${chapterId === "source" ? "source.pdf" : "bookmarked.pdf"}`
+        ? `library/${id}/${chapterId === "source" ? "source.pdf" : "bookmarked.pdf"}`
         : null;
   } else {
     const chapter = manifest.chapters.find((entry) => entry.id === chapterId);
@@ -44,7 +44,9 @@ export async function GET(request: NextRequest, { params }: RouteContext) {
   }
 
   if (!key) return invalid("File not found.", 404);
-  return NextResponse.json({ url: await signDownload(key) });
+  const url = await downloadUrl(key);
+  if (!url) return invalid("File not found.", 404);
+  return NextResponse.json({ url });
 }
 
 export async function DELETE(request: NextRequest, { params }: RouteContext) {
@@ -70,7 +72,7 @@ export async function DELETE(request: NextRequest, { params }: RouteContext) {
     ) {
       return invalid("File not found.", 404);
     }
-    await deleteObject(`books/${id}/${chapterId === "source" ? "source.pdf" : "bookmarked.pdf"}`);
+    await deleteObject(`library/${id}/${chapterId === "source" ? "source.pdf" : "bookmarked.pdf"}`);
     if (chapterId === "source") manifest.sourceAvailable = false;
     else manifest.bookmarkedAvailable = false;
     await saveManifest(manifest);
